@@ -221,3 +221,28 @@ def test_saving_loading_batchtopk_sae(input_size, nb_concepts, top_k, tmp_path):
 
     # Check consistency
     assert epsilon_equal(z_before, z_after), "Sparse representations changed after loading!"
+
+
+@pytest.mark.parametrize("input_size, nb_concepts, top_k", [(20, 10, 3)])
+def test_state_dict_keeps_running_threshold(input_size, nb_concepts, top_k, tmp_path):
+    model = BatchTopKSAE(input_size, nb_concepts, top_k=top_k)
+    model.train()
+
+    x = torch.randn(5, input_size)
+    _, _ = model.encode(x)  # Updates running threshold
+    model.eval()
+    _, z_before = model.encode(x)
+
+    # Save and reload through the state_dict only
+    state_path = tmp_path / "test_sae_state.pth"
+    torch.save(model.state_dict(), state_path)
+
+    model_loaded = BatchTopKSAE(input_size, nb_concepts, top_k=top_k)
+    model_loaded.load_state_dict(torch.load(state_path, map_location="cpu"))
+    model_loaded.eval()
+
+    assert model_loaded.running_threshold is not None, "Loaded model has no threshold!"
+    assert epsilon_equal(model.running_threshold, model_loaded.running_threshold), "Threshold mismatch after loading!"
+
+    _, z_after = model_loaded.encode(x)
+    assert epsilon_equal(z_before, z_after), "Sparse representations changed after loading!"
