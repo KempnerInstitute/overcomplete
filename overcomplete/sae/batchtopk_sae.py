@@ -90,3 +90,26 @@ class BatchTopKSAE(SAE):
         z = codes * mask
 
         return pre_codes, z
+
+    def get_extra_state(self):
+        """
+        Store the running threshold in the state_dict so that a saved and
+        reloaded model can still be used in eval mode.
+
+        Returns
+        -------
+        torch.Tensor or None
+            The running threshold (None if the model was never trained).
+        """
+        return self.running_threshold
+
+    def set_extra_state(self, state):
+        """
+        Restore the running threshold from a state_dict.
+
+        Parameters
+        ----------
+        state : torch.Tensor or None
+            The running threshold saved by get_extra_state.
+        """
+        self.running_threshold = state
